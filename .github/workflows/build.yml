@@ -20,6 +20,12 @@ jobs:
           cp lib/main.dart temp_app/lib/main.dart
           sed -i 's/const RtcEngineContext/RtcEngineContext/' temp_app/lib/main.dart
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"\/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"\/>\n    <application/' temp_app/android/app/src/main/AndroidManifest.xml
+          echo 'subprojects {' >> temp_app/android/build.gradle.kts
+          echo '    afterEvaluate {' >> temp_app/android/build.gradle.kts
+          echo '        val e = extensions.findByName("android")' >> temp_app/android/build.gradle.kts
+          echo '        if (e is com.android.build.gradle.BaseExtension) { e.compileSdkVersion(35) }' >> temp_app/android/build.gradle.kts
+          echo '    }' >> temp_app/android/build.gradle.kts
+          echo '}' >> temp_app/android/build.gradle.kts
           cd temp_app
           flutter pub add http shared_preferences agora_rtc_engine permission_handler
           flutter build apk --release
