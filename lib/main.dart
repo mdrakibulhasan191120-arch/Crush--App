@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -6,7 +8,9 @@ const appId = '9b2acd24ee6742eabda08ad82d4251a1';
 const token = '007eJxTYGjf4cjc4VLps9O95uDtWLPY7XX/rCNLzG4Gyty8tnuNobsCg4WJuaF5kqF5crKRhYlRUqKlaaqxqXGimZm5gbGBiYGZqphedkMgIwOjjAArEwMjGIL4PAwpqbn5uskZiXl5qTkMDExwGRYGQwMDQwCuriBx';
 const channel = 'CrushLive';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: MainPage()));
 }
 
