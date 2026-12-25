@@ -4,7 +4,7 @@ import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 const appId = '9b2acd24ee6742eabda08ad82d4251a1';
-const token = '007eJxTYFCS05PakXL10/XZ847ssquIm37q+umK9y0q7d11+X78pxkVGCyTjBKTU4xMUlPNzE2MUhOTUhINLBJTLIxSTIxMDRMNb0TpZTcEMjJ8+vSLmYmBEQxBfE4G56LS4gyfzLJUBgYmuDAzg6mxMQCRFSUt';
+const token = '007eJxTYNggvzVToesyr8c2LYkPN+QlSl395Q0bDgdyCQddUeRKmaXAYJlklJicYmSSmmpmbmKUmpiUkmhgkZhiYZRiYmRqmGgY36KX3RDIyPDUTpmBiYERDEF8TgbnotLiDJ/MslQGqARImIXB0MDAEAC0ox8z';
 const channel = 'CrushLive';
 
 void main() {
