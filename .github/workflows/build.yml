@@ -18,9 +18,10 @@ jobs:
         run: |
           flutter create --org com.example --project-name temp_app temp_app
           cp lib/main.dart temp_app/lib/main.dart
-          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' temp_app/android/app/src/main/AndroidManifest.xml
+          sed -i 's/const RtcEngineContext/RtcEngineContext/' temp_app/lib/main.dart
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"\/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"\/>\n    <application/' temp_app/android/app/src/main/AndroidManifest.xml
           cd temp_app
-          flutter pub add http shared_preferences
+          flutter pub add http shared_preferences agora_rtc_engine permission_handler
           flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
