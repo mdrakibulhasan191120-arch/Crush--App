@@ -15,7 +15,11 @@ jobs:
           cp lib/main.dart /tmp/main.dart
           flutter create --project-name crush --org com.crush .
           cp /tmp/main.dart lib/main.dart
+          flutter pub add agora_rtc_engine permission_handler
           sed -i 's/android:label="crush"/android:label="Crush"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</manifest>|<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/><uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/></manifest>|' android/app/src/main/AndroidManifest.xml
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' android/app/build.gradle || true
           flutter pub get
           flutter build apk --release
       - uses: actions/upload-artifact@v4
