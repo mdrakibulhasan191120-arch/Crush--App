@@ -47,7 +47,7 @@ class _MainPageState extends State<MainPage> {
               IconButton(onPressed: () {}, icon: const Icon(Icons.emoji_events, color: Colors.amber)),
             ]),
           ),
-          Container(width: double.infinity, color: Colors.orange, padding: const EdgeInsets.symmetric(vertical: 6), child: const Text('📢 ওয়েলকাম টু ক্রাশ লাইভ', style: TextStyle(fontWeight: FontWeight.bold))),
+          Container(width: double.infinity, color: Colors.orange, padding: const EdgeInsets.symmetric(vertical: 6), child: const Text('Welcome to Crush Live', style: TextStyle(fontWeight: FontWeight.bold))),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -59,9 +59,9 @@ class _MainPageState extends State<MainPage> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(gradient: const LinearGradient(colors: [Colors.pink, Colors.purple]), borderRadius: BorderRadius.circular(16)),
             child: const Row(children: [
-              Text('🎁', style: TextStyle(fontSize: 36)),
+              Icon(Icons.card_giftcard, color: Colors.white, size: 40),
               SizedBox(width: 12),
-              Expanded(child: Text('সুখবর! লটারি ড্র\nমাত্র ৫,০০০ ডায়মন্ড 💎', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold))),
+              Expanded(child: Text('Lottery Draw\nOnly 5000 Diamonds', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold))),
             ]),
           ),
           const SizedBox(height: 12),
@@ -82,8 +82,8 @@ class _MainPageState extends State<MainPage> {
                     ),
                     child: Stack(children: [
                       Center(child: CircleAvatar(radius: 36, backgroundColor: Colors.white24, child: Text((live[0] as String)[0], style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold)))),
-                      Positioned(top: 8, left: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: const Text('📹 LIVE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)))),
-                      Positioned(top: 8, right: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: Text('👥 ${live[1]}', style: const TextStyle(color: Colors.white, fontSize: 12)))),
+                      Positioned(top: 8, left: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: const Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)))),
+                      Positioned(top: 8, right: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: Text('${live[1]}', style: const TextStyle(color: Colors.white, fontSize: 12)))),
                       Positioned(bottom: 10, left: 10, child: Text(live[0] as String, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold))),
                     ]),
                   ),
@@ -151,7 +151,7 @@ class _MainPageState extends State<MainPage> {
             ),
             child: Row(children: [
               Column(children: [
-                const Text('👑 KING', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
+                const Text('KING', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.all(3),
@@ -162,7 +162,7 @@ class _MainPageState extends State<MainPage> {
               const SizedBox(width: 18),
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('☀️ Nobab ☘️', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                  Text('Nobab', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
                   SizedBox(height: 8),
                   Text('ID: 533', style: TextStyle(color: Colors.white70, fontSize: 17)),
                 ]),
@@ -175,7 +175,7 @@ class _MainPageState extends State<MainPage> {
             decoration: BoxDecoration(color: const Color(0xFF1B1426), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white24)),
             child: Column(children: [
               Row(children: [
-                Expanded(child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(24)), child: const Text('💎 240', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 18)))),
+                Expanded(child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(24)), child: const Text('Coins 240', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 18)))),
                 const SizedBox(width: 12),
                 Expanded(child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(24)), child: const Text('L.V. 10', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 18)))),
               ]),
@@ -202,7 +202,7 @@ class _MainPageState extends State<MainPage> {
     final pages = [
       homePage(),
       const LivePage(),
-      const Scaffold(backgroundColor: Color(0xFF1A0033), body: Center(child: Text('Chats শীঘ্রই আসছে 💬', style: TextStyle(color: Colors.white, fontSize: 20)))),
+      const Scaffold(backgroundColor: Color(0xFF1A0033), body: Center(child: Text('Chats coming soon', style: TextStyle(color: Colors.white, fontSize: 20)))),
       profilePage(),
     ];
     return Scaffold(
@@ -241,8 +241,8 @@ class _LivePageState extends State<LivePage> {
   bool following = false;
   int? remoteUid;
   int hearts = 0;
-  String status =Start Live চাপুন';
-  final List<String> comments = ['Welcome to Crush Live ❤️'];
+  String status = 'Write name and press Start Live';
+  final List<String> comments = ['Welcome to Crush Live'];
 
   @override
   void initState() {
@@ -255,7 +255,7 @@ class _LivePageState extends State<LivePage> {
     engine = createAgoraRtcEngine();
     await engine.initialize(const RtcEngineContext(appId: appId));
     engine.registerEventHandler(RtcEngineEventHandler(
-      onJoinChannelSuccess: (c, e) => setState(() { joined = true; status = 'Live চলছে 🔴'; }),
+      onJoinChannelSuccess: (c, e) => setState(() { joined = true; status = 'Live running'; }),
       onUserJoined: (c, uid, e) => setState(() => remoteUid = uid),
       onUserOffline: (c, uid, r) => setState(() => remoteUid = null),
       onError: (err, msg) => setState(() => status = 'Error: $err'),
@@ -268,10 +268,10 @@ class _LivePageState extends State<LivePage> {
 
   Future<void> startLive() async {
     if (nameCtrl.text.trim().isEmpty) {
-      setState(() => status = 'আগে আপনার নাম লিখুন');
+      setState(() => status = 'Write your name first');
       return;
     }
-    setState(() => status = 'Live-এ ঢুকছি...');
+    setState(() => status = 'Joining live...');
     await engine.joinChannel(
       token: token,
       channelId: channel,
@@ -288,7 +288,7 @@ class _LivePageState extends State<LivePage> {
 
   Future<void> endLive() async {
     await engine.leaveChannel();
-    setState(() { joined = false; remoteUid = null; status = 'Live শেষ'; });
+    setState(() { joined = false; remoteUid = null; status = 'Live ended'; });
   }
 
   void sendComment() {
@@ -300,7 +300,7 @@ class _LivePageState extends State<LivePage> {
   }
 
   void sendGift() {
-    setState(() => comments.add('${nameCtrl.text.trim()} 🎁 Gift পাঠালো!'));
+    setState(() => comments.add('${nameCtrl.text.trim()} sent a Gift!'));
   }
 
   @override
@@ -354,7 +354,7 @@ class _LivePageState extends State<LivePage> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                     decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20)),
-                    child: Text('👥 ${remoteUid != null ? 2 : 1}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    child: Text('${remoteUid != null ? 2 : 1}', style: const TextStyle(color: Colors.white, fontSize: 12)),
                   ),
                   IconButton(onPressed: endLive, icon: const Icon(Icons.close, color: Colors.white)),
                 ])
@@ -398,7 +398,7 @@ class _LivePageState extends State<LivePage> {
                       onSubmitted: (_) => sendComment(),
                     ),
                   ),
-                  IconButton(onPressed: sendGift, icon: const Text('🎁', style: TextStyle(fontSize: 24))),
+                  IconButton(onPressed: sendGift, icon: const Icon(Icons.card_giftcard, color: Colors.pink, size: 28)),
                   IconButton(onPressed: () => setState(() => hearts++), icon: const Icon(Icons.favorite, color: Colors.red, size: 28)),
                   if (hearts > 0) Text('$hearts', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                   IconButton(
@@ -416,7 +416,7 @@ class _LivePageState extends State<LivePage> {
                   controller: nameCtrl,
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    hintText: 'আপনার নাম লিখুন',
+                    hintText: 'Write your name',
                     hintStyle: const TextStyle(color: Colors.white70),
                     filled: true,
                     fillColor: Colors.black54,
