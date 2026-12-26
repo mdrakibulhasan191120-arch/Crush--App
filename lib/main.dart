@@ -1,4 +1,4 @@
-import 'dart:async';
+ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -17,7 +17,8 @@ Future<void> dbPutLive(String id, String name) async {
     final req = await client.putUrl(Uri.parse('$dbUrl/lives/$id.json'));
     req.headers.contentType = ContentType.json;
     req.write(jsonEncode({'name': name, 'id': id, 'time': DateTime.now().millisecondsSinceEpoch}));
-    await req.close();
+    final res = await req.close();
+    await res.drain();
     client.close();
   } catch (_) {}
 }
@@ -26,7 +27,8 @@ Future<void> dbDeleteLive(String id) async {
   try {
     final client = HttpClient();
     final req = await client.deleteUrl(Uri.parse('$dbUrl/lives/$id.json'));
-    await req.close();
+    final res = await req.close();
+    await res.drain();
     client.close();
   } catch (_) {}
 }
@@ -40,7 +42,9 @@ Future<List<Map<String, dynamic>>> dbGetLives() async {
     client.close();
     if (body == 'null' || body.isEmpty) return [];
     final data = jsonDecode(body) as Map<String, dynamic>;
-    return data.values.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final list = data.values.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    list.sort((a, b) => ((b['time'] ?? 0) as num).compareTo((a['time'] ?? 0) as num));
+    return list;
   } catch (_) {
     return [];
   }
@@ -60,10 +64,8 @@ class _AuthGateState extends State<AuthGate> {
   String? name;
   String? id;
   bool loading = true;
-
   @override
   void initState() { super.initState(); load(); }
-
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     setState(() {
@@ -74,7 +76,6 @@ class _AuthGateState extends State<AuthGate> {
       loading = false;
     });
   }
-
   @override
   Widget build(BuildContext context) {
     if (loading) return const Scaffold(backgroundColor: Color(0xFF1A0033), body: Center(child: CircularProgressIndicator(color: Colors.pink)));
@@ -100,7 +101,6 @@ class _LoginPageState extends State<LoginPage> {
   final passCtrl = TextEditingController();
   bool isLogin = false;
   String msg = '';
-
   Future<void> submit() async {
     final p = await SharedPreferences.getInstance();
     if (isLogin) {
@@ -124,14 +124,12 @@ class _LoginPageState extends State<LoginPage> {
       widget.onDone();
     }
   }
-
   Widget field(TextEditingController c, String hint, IconData icon, {bool pass = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextField(controller: c, obscureText: pass, style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: hint, hintStyle: const TextStyle(color: Colors.white70), prefixIcon: Icon(icon, color: Colors.pink), filled: true, fillColor: Colors.white10, border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none))),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -171,22 +169,18 @@ class _MainPageState extends State<MainPage> {
   List<Map<String, dynamic>> lives = [];
   Timer? timer;
   final colors = [Colors.pink, Colors.blue, Colors.orange, Colors.green, Colors.purple, Colors.teal];
-
   @override
   void initState() {
     super.initState();
     loadLives();
-    timer = Timer.periodic(const Duration(seconds: 5), (_) => loadLives());
+    timer = Timer.periodic(const Duration(seconds: 3), (_) => loadLives());
   }
-
   @override
   void dispose() { timer?.cancel(); super.dispose(); }
-
   Future<void> loadLives() async {
     final list = await dbGetLives();
     if (mounted) setState(() => lives = list);
   }
-
   Widget homePage() {
     return Container(
       decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF6A00F4), Color(0xFF1A0033)], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
@@ -229,7 +223,6 @@ class _MainPageState extends State<MainPage> {
       ])),
     );
   }
-
   Widget profilePage() {
     return Container(color: const Color(0xFF0E0A16), child: SafeArea(child: ListView(children: [
       Container(
@@ -248,14 +241,18 @@ class _MainPageState extends State<MainPage> {
       Padding(padding: const EdgeInsets.all(16), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: widget.onLogout, child: const Text('Logout', style: TextStyle(color: Colors.white)))),
     ])));
   }
-
   @override
   Widget build(BuildContext context) {
-    final pages = [homePage(), LivePage(name: widget.name, id: widget.id, isHost: true), const Scaffold(backgroundColor: Color(0xFF1A0033), body: Center(child: Text('Chats coming soon', style: TextStyle(color: Colors.white, fontSize: 20)))), profilePage()];
     return Scaffold(
-      body: pages[tab],
+      body: IndexedStack(index: tab, children: [
+        homePage(),
+        LivePage(name: widget.name, id: widget.id, isHost: true),
+        const Scaffold(backgroundColor: Color(0xFF1A0033), body: Center(child: Text('Chats coming soon', style: TextStyle(color: Colors.white, fontSize: 20)))),
+        profilePage(),
+      ]),
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: tab, onTap: (i) => setState(() => tab = i),
+        currentIndex: tab,
+        onTap: (i) { setState(() => tab = i); if (i == 0) loadLives(); },
         backgroundColor: const Color(0xFF14002B), selectedItemColor: Colors.pink, unselectedItemColor: Colors.white70, type: BottomNavigationBarType.fixed,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
@@ -287,11 +284,10 @@ class _LivePageState extends State<LivePage> {
   int? remoteUid;
   int viewers = 0;
   String status = 'Loading...';
+  Timer? heartbeat;
   final List<String> comments = ['Welcome to Crush Live'];
-
   @override
   void initState() { super.initState(); init(); }
-
   Future<void> init() async {
     if (widget.isHost) {
       await [Permission.camera, Permission.microphone].request();
@@ -300,7 +296,6 @@ class _LivePageState extends State<LivePage> {
     await engine!.initialize(RtcEngineContext(appId: appId));
     engine!.registerEventHandler(RtcEngineEventHandler(
       onJoinChannelSuccess: (c, e) {
-        if (widget.isHost) dbPutLive(widget.id, widget.name);
         if (mounted) setState(() { joined = true; status = widget.isHost ? 'Live running' : 'Live e dhukechen'; });
       },
       onUserJoined: (c, uid, e) {
@@ -325,10 +320,16 @@ class _LivePageState extends State<LivePage> {
       await joinLive();
     }
   }
-
   Future<void> joinLive() async {
     if (engine == null || joined) return;
-    setState(() => status = 'Joining live...');
+    if (widget.isHost) {
+      await dbPutLive(widget.id, widget.name);
+      heartbeat?.cancel();
+      heartbeat = Timer.periodic(const Duration(seconds: 10), (_) => dbPutLive(widget.id, widget.name));
+      if (mounted) setState(() { joined = true; status = 'Live running - Home e add hoiche'; });
+    } else {
+      setState(() => status = 'Joining live...');
+    }
     await engine!.joinChannel(
       token: token,
       channelId: channel,
@@ -342,8 +343,8 @@ class _LivePageState extends State<LivePage> {
       ),
     );
   }
-
   Future<void> endLive() async {
+    heartbeat?.cancel();
     if (widget.isHost) await dbDeleteLive(widget.id);
     await engine?.leaveChannel();
     if (!widget.isHost && mounted) {
@@ -352,21 +353,19 @@ class _LivePageState extends State<LivePage> {
     }
     if (mounted) setState(() { joined = false; remoteUid = null; viewers = 0; status = 'Live ended'; });
   }
-
   void sendComment() {
     if (commentCtrl.text.trim().isEmpty) return;
     setState(() { comments.add('${widget.name}: ${commentCtrl.text.trim()}'); commentCtrl.clear(); });
   }
-
   @override
   void dispose() {
+    heartbeat?.cancel();
     if (widget.isHost && joined) dbDeleteLive(widget.id);
     engine?.leaveChannel();
     engine?.release();
     commentCtrl.dispose();
     super.dispose();
   }
-
   @override
   Widget build(BuildContext context) {
     final showRemote = !widget.isHost && remoteUid != null && engine != null;
