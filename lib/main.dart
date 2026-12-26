@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:permission_handler/permission_handler';
 
 const appId = '9b2acd24ee6742eabda08ad82d4251a1';
 const hostToken = '007eJxTYHDl+bfbc0nzscOlWou61xRvebP89pIP6pkbjpXcZHtiPvGoAoNlklFicoqRSWqqmbmJUWpiUkqigUViioVRiomRqWGi4aJi/eyGQEaGzTuOMjIxMIIhiM/DkJKam6+bnJGYl5eaw8DABJdhYTA0MDAEAOu3J8k=';
@@ -333,77 +333,10 @@ class _LivePageState extends State<LivePage> {
       setState(() => status = 'Joining live...');
     }
     await engine!.joinChannel(
-      token: token,
+      token: widget.isHost ? hostToken : audienceToken,
       channelId: channel,
-      uid: int.parse(widget.id),
+      uid: widget.isHost ? 1001 : 1002,
       options: ChannelMediaOptions(
         clientRoleType: widget.isHost ? ClientRoleType.clientRoleBroadcaster : ClientRoleType.clientRoleAudience,
         publishCameraTrack: widget.isHost,
-        publishMicrophoneTrack: widget.isHost,
-        autoSubscribeAudio: true,
-        autoSubscribeVideo: true,
-      ),
-    );
-  }
-  Future<void> endLive() async {
-    heartbeat?.cancel();
-    if (widget.isHost) await dbDeleteLive(widget.id);
-    await engine?.leaveChannel();
-    if (!widget.isHost && mounted) {
-      Navigator.pop(context);
-      return;
-    }
-    if (mounted) setState(() { joined = false; remoteUid = null; viewers = 0; status = 'Live ended'; });
-  }
-  void sendComment() {
-    if (commentCtrl.text.trim().isEmpty) return;
-    setState(() { comments.add('${widget.name}: ${commentCtrl.text.trim()}'); commentCtrl.clear(); });
-  }
-  @override
-  void dispose() {
-    heartbeat?.cancel();
-    if (widget.isHost && joined) dbDeleteLive(widget.id);
-    engine?.leaveChannel();
-    engine?.release();
-    commentCtrl.dispose();
-    super.dispose();
-  }
-  @override
-  Widget build(BuildContext context) {
-    final showRemote = !widget.isHost && remoteUid != null && engine != null;
-    final showLocal = widget.isHost && ready && engine != null;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(children: [
-        Positioned.fill(child: showRemote
-            ? AgoraVideoView(controller: VideoViewController.remote(rtcEngine: engine!, canvas: VideoCanvas(uid: remoteUid), connection: const RtcConnection(channelId: channel)))
-            : showLocal
-                ? AgoraVideoView(controller: VideoViewController(rtcEngine: engine!, canvas: const VideoCanvas(uid: 0)))
-                : Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(widget.isHost ? status : 'Waiting for host...\n$status', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18))))),
-        SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-          Row(children: [
-            CircleAvatar(radius: 18, backgroundColor: Colors.pink, child: Text((widget.hostName ?? widget.name)[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-            const SizedBox(width: 6),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.isHost ? widget.name : (widget.hostName ?? 'Live'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-              Text(status, style: const TextStyle(color: Colors.white70, fontSize: 11)),
-            ])),
-            if (joined) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: Text('👁 $viewers', style: const TextStyle(color: Colors.white))),
-            if (joined) IconButton(onPressed: endLive, icon: const Icon(Icons.close, color: Colors.white)),
-          ]),
-          const Spacer(),
-          if (joined) ...[
-            Align(alignment: Alignment.centerLeft, child: SizedBox(height: 160, width: 280, child: ListView(reverse: true, children: comments.reversed.map((c) => Container(margin: const EdgeInsets.symmetric(vertical: 2), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(16)), child: Text(c, style: const TextStyle(color: Colors.white, fontSize: 14)))).toList()))),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(child: TextField(controller: commentCtrl, style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: 'Say something...', hintStyle: const TextStyle(color: Colors.white70), filled: true, fillColor: Colors.black45, border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none)), onSubmitted: (_) => sendComment())),
-              if (widget.isHost) IconButton(onPressed: () async { muted = !muted; await engine?.muteLocalAudioStream(muted); setState(() {}); }, icon: Icon(muted ? Icons.mic_off : Icons.mic, color: Colors.white)),
-              if (widget.isHost) IconButton(onPressed: () => engine?.switchCamera(), icon: const Icon(Icons.flip_camera_ios, color: Colors.white)),
-            ]),
-          ] else if (widget.isHost)
-            SizedBox(width: double.infinity, height: 54, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))), onPressed: ready ? joinLive : null, child: const Text('Start Live', style: TextStyle(color: Colors.white, fontSize: 18)))),
-        ]))),
-      ]),
-    );
-  }
-}
+        publishMicrophoneTrack: widget.isHost
