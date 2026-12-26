@@ -23,7 +23,7 @@ jobs:
           mkdir -p ~/.gradle
           echo "allprojects { afterEvaluate { if (it.hasProperty('android')) { it.android.compileSdkVersion 36 ; it.android.lint.checkReleaseBuilds = false } } }" > ~/.gradle/init.gradle
           cd temp_app
-          flutter pub add http shared_preferences agora_rtc_engine permission_handler:11.3.1 firebase_core firebase_auth cloud_firestore
+          flutter pub add http shared_preferences agora_rtc_engine permission_handler:11.3.1 firebase_core firebase_auth cloud_firestore crypto
           flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
