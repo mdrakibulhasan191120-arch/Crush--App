@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
@@ -6,6 +9,42 @@ import 'package:permission_handler/permission_handler.dart';
 const appId = '9b2acd24ee6742eabda08ad82d4251a1';
 const token = '007eJxTYNggvzVToesyr8c2LYkPN+QlSl395Q0bDgdyCQddUeRKmaXAYJlklJicYmSSmmpmbmKUmpiUkmhgkZhiYZRiYmRqmGgY36KX3RDIyPDUTpmBiYERDEF8TgbnotLiDJ/MslQGqARImIXB0MDAEAC0ox8z';
 const channel = 'CrushLive';
+const dbUrl = 'https://crushlive-b02d7-default-rtdb.firebaseio.com';
+
+Future<void> dbPutLive(String id, String name) async {
+  try {
+    final client = HttpClient();
+    final req = await client.putUrl(Uri.parse('$dbUrl/lives/$id.json'));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'name': name, 'id': id, 'time': DateTime.now().millisecondsSinceEpoch}));
+    await req.close();
+    client.close();
+  } catch (_) {}
+}
+
+Future<void> dbDeleteLive(String id) async {
+  try {
+    final client = HttpClient();
+    final req = await client.deleteUrl(Uri.parse('$dbUrl/lives/$id.json'));
+    await req.close();
+    client.close();
+  } catch (_) {}
+}
+
+Future<List<Map<String, dynamic>>> dbGetLives() async {
+  try {
+    final client = HttpClient();
+    final req = await client.getUrl(Uri.parse('$dbUrl/lives.json'));
+    final res = await req.close();
+    final body = await res.transform(utf8.decoder).join();
+    client.close();
+    if (body == 'null' || body.isEmpty) return [];
+    final data = jsonDecode(body) as Map<String, dynamic>;
+    return data.values.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  } catch (_) {
+    return [];
+  }
+}
 
 void main() {
   runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: AuthGate()));
@@ -129,37 +168,64 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   int tab = 0;
+  List<Map<String, dynamic>> lives = [];
+  Timer? timer;
+  final colors = [Colors.pink, Colors.blue, Colors.orange, Colors.green, Colors.purple, Colors.teal];
+
+  @override
+  void initState() {
+    super.initState();
+    loadLives();
+    timer = Timer.periodic(const Duration(seconds: 5), (_) => loadLives());
+  }
+
+  @override
+  void dispose() { timer?.cancel(); super.dispose(); }
+
+  Future<void> loadLives() async {
+    final list = await dbGetLives();
+    if (mounted) setState(() => lives = list);
+  }
 
   Widget homePage() {
     return Container(
       decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF6A00F4), Color(0xFF1A0033)], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
       child: SafeArea(child: Column(children: [
-        const Padding(padding: EdgeInsets.all(16), child: Row(children: [
-          CircleAvatar(backgroundColor: Colors.pink, child: Icon(Icons.favorite, color: Colors.white)),
-          SizedBox(width: 10),
-          Text('CRUSH LIVE', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+        Padding(padding: const EdgeInsets.all(16), child: Row(children: [
+          const CircleAvatar(backgroundColor: Colors.pink, child: Icon(Icons.favorite, color: Colors.white)),
+          const SizedBox(width: 10),
+          const Text('CRUSH LIVE', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+          const Spacer(),
+          IconButton(onPressed: loadLives, icon: const Icon(Icons.refresh, color: Colors.white)),
         ])),
         Container(width: double.infinity, color: Colors.orange, padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Welcome ${widget.name}  ID: ${widget.id}', style: const TextStyle(fontWeight: FontWeight.bold))),
-        const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: GestureDetector(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LivePage(name: widget.name, id: widget.id, isHost: false))),
-            child: Container(
-              height: 220, width: double.infinity,
-              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Colors.pink, Colors.black], begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.cyan, width: 1.5)),
-              child: const Stack(children: [
-                Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.live_tv, color: Colors.white, size: 60),
-                  SizedBox(height: 10),
-                  Text('Join Live', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
-                  Text('Host live e thakle ekhane chap den', style: TextStyle(color: Colors.white70)),
-                ])),
-                Positioned(top: 8, left: 8, child: DecoratedBox(decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.all(Radius.circular(20))), child: Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3), child: Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold))))),
-              ]),
-            ),
-          ),
-        ),
+        const SizedBox(height: 12),
+        Expanded(child: lives.isEmpty
+          ? const Center(child: Text('Ekhon keu live e nai\nGo Live theke live chalu koren', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 17)))
+          : GridView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 0.85),
+              itemCount: lives.length,
+              itemBuilder: (context, i) {
+                final live = lives[i];
+                final hostName = (live['name'] ?? 'User').toString();
+                final hostId = (live['id'] ?? '').toString();
+                return GestureDetector(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LivePage(name: widget.name, id: widget.id, isHost: false, hostName: hostName))),
+                  child: Container(
+                    decoration: BoxDecoration(gradient: LinearGradient(colors: [colors[i % colors.length], Colors.black], begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.cyan, width: 1.5)),
+                    child: Stack(children: [
+                      Center(child: CircleAvatar(radius: 36, backgroundColor: Colors.white24, child: Text(hostName.isNotEmpty ? hostName[0].toUpperCase() : '?', style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold)))),
+                      Positioned(top: 8, left: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(20)), child: const Text('● LIVE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)))),
+                      Positioned(bottom: 10, left: 10, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(hostName, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                        Text('ID: $hostId', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      ])),
+                    ]),
+                  ),
+                );
+              },
+            )),
       ])),
     );
   }
@@ -206,7 +272,8 @@ class LivePage extends StatefulWidget {
   final String name;
   final String id;
   final bool isHost;
-  const LivePage({super.key, required this.name, required this.id, required this.isHost});
+  final String? hostName;
+  const LivePage({super.key, required this.name, required this.id, required this.isHost, this.hostName});
   @override
   State<LivePage> createState() => _LivePageState();
 }
@@ -233,10 +300,11 @@ class _LivePageState extends State<LivePage> {
     await engine!.initialize(RtcEngineContext(appId: appId));
     engine!.registerEventHandler(RtcEngineEventHandler(
       onJoinChannelSuccess: (c, e) {
+        if (widget.isHost) dbPutLive(widget.id, widget.name);
         if (mounted) setState(() { joined = true; status = widget.isHost ? 'Live running' : 'Live e dhukechen'; });
       },
       onUserJoined: (c, uid, e) {
-        if (mounted) setState(() { remoteUid = uid; viewers++; status = 'Viewer joined: $uid'; });
+        if (mounted) setState(() { remoteUid ??= uid; viewers++; status = 'Viewer joined'; });
       },
       onUserOffline: (c, uid, r) {
         if (mounted) setState(() { if (remoteUid == uid) remoteUid = null; if (viewers > 0) viewers--; });
@@ -276,6 +344,7 @@ class _LivePageState extends State<LivePage> {
   }
 
   Future<void> endLive() async {
+    if (widget.isHost) await dbDeleteLive(widget.id);
     await engine?.leaveChannel();
     if (!widget.isHost && mounted) {
       Navigator.pop(context);
@@ -291,6 +360,7 @@ class _LivePageState extends State<LivePage> {
 
   @override
   void dispose() {
+    if (widget.isHost && joined) dbDeleteLive(widget.id);
     engine?.leaveChannel();
     engine?.release();
     commentCtrl.dispose();
@@ -311,10 +381,10 @@ class _LivePageState extends State<LivePage> {
                 : Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(widget.isHost ? status : 'Waiting for host...\n$status', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18))))),
         SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
           Row(children: [
-            CircleAvatar(radius: 18, backgroundColor: Colors.pink, child: Text(widget.name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+            CircleAvatar(radius: 18, backgroundColor: Colors.pink, child: Text((widget.hostName ?? widget.name)[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
             const SizedBox(width: 6),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.isHost ? widget.name : 'Live', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+              Text(widget.isHost ? widget.name : (widget.hostName ?? 'Live'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
               Text(status, style: const TextStyle(color: Colors.white70, fontSize: 11)),
             ])),
             if (joined) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: Text('👁 $viewers', style: const TextStyle(color: Colors.white))),
