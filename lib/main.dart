@@ -129,41 +129,37 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   int tab = 0;
-  final lives = [
-    ['Riya', Colors.pink], ['Arif', Colors.blue], ['Mim', Colors.orange],
-    ['Sakib', Colors.green], ['Nusrat', Colors.purple], ['Tanvir', Colors.teal],
-  ];
 
   Widget homePage() {
     return Container(
       decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF6A00F4), Color(0xFF1A0033)], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
       child: SafeArea(child: Column(children: [
-        Padding(padding: const EdgeInsets.all(16), child: Row(children: [
-          const CircleAvatar(backgroundColor: Colors.pink, child: Icon(Icons.favorite, color: Colors.white)),
-          const SizedBox(width: 10),
-          const Text('CRUSH LIVE', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+        const Padding(padding: EdgeInsets.all(16), child: Row(children: [
+          CircleAvatar(backgroundColor: Colors.pink, child: Icon(Icons.favorite, color: Colors.white)),
+          SizedBox(width: 10),
+          Text('CRUSH LIVE', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
         ])),
         Container(width: double.infinity, color: Colors.orange, padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Welcome ${widget.name}  ID: ${widget.id}', style: const TextStyle(fontWeight: FontWeight.bold))),
-        const SizedBox(height: 12),
-        Expanded(child: GridView.builder(
+        const SizedBox(height: 16),
+        Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 0.85),
-          itemCount: lives.length,
-          itemBuilder: (context, i) {
-            final live = lives[i];
-            return GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LivePage(name: widget.name, id: widget.id))),
-              child: Container(
-                decoration: BoxDecoration(gradient: LinearGradient(colors: [live[1] as Color, Colors.black], begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.cyan, width: 1.5)),
-                child: Stack(children: [
-                  Center(child: CircleAvatar(radius: 36, backgroundColor: Colors.white24, child: Text((live[0] as String)[0], style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold)))),
-                  Positioned(top: 8, left: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: const Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)))),
-                  Positioned(bottom: 10, left: 10, child: Text(live[0] as String, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold))),
-                ]),
-              ),
-            );
-          },
-        )),
+          child: GestureDetector(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LivePage(name: widget.name, id: widget.id, isHost: false))),
+            child: Container(
+              height: 220, width: double.infinity,
+              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Colors.pink, Colors.black], begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.cyan, width: 1.5)),
+              child: const Stack(children: [
+                Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.live_tv, color: Colors.white, size: 60),
+                  SizedBox(height: 10),
+                  Text('Join Live', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                  Text('Host live e thakle ekhane chap den', style: TextStyle(color: Colors.white70)),
+                ])),
+                Positioned(top: 8, left: 8, child: DecoratedBox(decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.all(Radius.circular(20))), child: Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3), child: Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold))))),
+              ]),
+            ),
+          ),
+        ),
       ])),
     );
   }
@@ -189,7 +185,7 @@ class _MainPageState extends State<MainPage> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [homePage(), LivePage(name: widget.name, id: widget.id), const Scaffold(backgroundColor: Color(0xFF1A0033), body: Center(child: Text('Chats coming soon', style: TextStyle(color: Colors.white, fontSize: 20)))), profilePage()];
+    final pages = [homePage(), LivePage(name: widget.name, id: widget.id, isHost: true), const Scaffold(backgroundColor: Color(0xFF1A0033), body: Center(child: Text('Chats coming soon', style: TextStyle(color: Colors.white, fontSize: 20)))), profilePage()];
     return Scaffold(
       body: pages[tab],
       bottomNavigationBar: BottomNavigationBar(
@@ -209,48 +205,83 @@ class _MainPageState extends State<MainPage> {
 class LivePage extends StatefulWidget {
   final String name;
   final String id;
-  const LivePage({super.key, required this.name, required this.id});
+  final bool isHost;
+  const LivePage({super.key, required this.name, required this.id, required this.isHost});
   @override
   State<LivePage> createState() => _LivePageState();
 }
 
 class _LivePageState extends State<LivePage> {
   final commentCtrl = TextEditingController();
-  late final RtcEngine engine;
+  RtcEngine? engine;
   bool joined = false;
   bool ready = false;
   bool muted = false;
   int? remoteUid;
-  String status = 'Press Start Live';
+  int viewers = 0;
+  String status = 'Loading...';
   final List<String> comments = ['Welcome to Crush Live'];
 
   @override
   void initState() { super.initState(); init(); }
 
   Future<void> init() async {
-    await [Permission.camera, Permission.microphone].request();
+    if (widget.isHost) {
+      await [Permission.camera, Permission.microphone].request();
+    }
     engine = createAgoraRtcEngine();
-    await engine.initialize(RtcEngineContext(appId: appId));
-    engine.registerEventHandler(RtcEngineEventHandler(
-      onJoinChannelSuccess: (c, e) => setState(() { joined = true; status = 'Live running'; }),
-      onUserJoined: (c, uid, e) => setState(() => remoteUid = uid),
-      onUserOffline: (c, uid, r) => setState(() => remoteUid = null),
-      onError: (err, msg) => setState(() => status = 'Error: $err'),
+    await engine!.initialize(RtcEngineContext(appId: appId));
+    engine!.registerEventHandler(RtcEngineEventHandler(
+      onJoinChannelSuccess: (c, e) {
+        if (mounted) setState(() { joined = true; status = widget.isHost ? 'Live running' : 'Live e dhukechen'; });
+      },
+      onUserJoined: (c, uid, e) {
+        if (mounted) setState(() { remoteUid = uid; viewers++; status = 'Viewer joined: $uid'; });
+      },
+      onUserOffline: (c, uid, r) {
+        if (mounted) setState(() { if (remoteUid == uid) remoteUid = null; if (viewers > 0) viewers--; });
+      },
+      onError: (err, msg) {
+        if (mounted) setState(() => status = 'Error: $err $msg');
+      },
     ));
-    await engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
-    await engine.enableVideo();
-    await engine.startPreview();
-    if (mounted) setState(() => ready = true);
+    await engine!.enableVideo();
+    await engine!.enableAudio();
+    if (widget.isHost) {
+      await engine!.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      await engine!.startPreview();
+      if (mounted) setState(() { ready = true; status = 'Press Start Live'; });
+    } else {
+      await engine!.setClientRole(role: ClientRoleType.clientRoleAudience);
+      if (mounted) setState(() { ready = true; status = 'Joining live...'; });
+      await joinLive();
+    }
   }
 
-  Future<void> startLive() async {
+  Future<void> joinLive() async {
+    if (engine == null || joined) return;
     setState(() => status = 'Joining live...');
-    await engine.joinChannel(token: token, channelId: channel, uid: int.parse(widget.id), options: const ChannelMediaOptions(clientRoleType: ClientRoleType.clientRoleBroadcaster, publishCameraTrack: true, publishMicrophoneTrack: true, autoSubscribeAudio: true, autoSubscribeVideo: true));
+    await engine!.joinChannel(
+      token: token,
+      channelId: channel,
+      uid: int.parse(widget.id),
+      options: ChannelMediaOptions(
+        clientRoleType: widget.isHost ? ClientRoleType.clientRoleBroadcaster : ClientRoleType.clientRoleAudience,
+        publishCameraTrack: widget.isHost,
+        publishMicrophoneTrack: widget.isHost,
+        autoSubscribeAudio: true,
+        autoSubscribeVideo: true,
+      ),
+    );
   }
 
   Future<void> endLive() async {
-    await engine.leaveChannel();
-    setState(() { joined = false; remoteUid = null; status = 'Live ended'; });
+    await engine?.leaveChannel();
+    if (!widget.isHost && mounted) {
+      Navigator.pop(context);
+      return;
+    }
+    if (mounted) setState(() { joined = false; remoteUid = null; viewers = 0; status = 'Live ended'; });
   }
 
   void sendComment() {
@@ -259,47 +290,47 @@ class _LivePageState extends State<LivePage> {
   }
 
   @override
-  void dispose() { engine.leaveChannel(); engine.release(); super.dispose(); }
+  void dispose() {
+    engine?.leaveChannel();
+    engine?.release();
+    commentCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final showRemote = !widget.isHost && remoteUid != null && engine != null;
+    final showLocal = widget.isHost && ready && engine != null;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(children: [
-        Positioned.fill(child: remoteUid != null
-            ? AgoraVideoView(controller: VideoViewController.remote(rtcEngine: engine, canvas: VideoCanvas(uid: remoteUid), connection: const RtcConnection(channelId: channel)))
-            : ready
-                ? AgoraVideoView(controller: VideoViewController(rtcEngine: engine, canvas: const VideoCanvas(uid: 0)))
-                : const Center(child: CircularProgressIndicator(color: Colors.pink))),
+        Positioned.fill(child: showRemote
+            ? AgoraVideoView(controller: VideoViewController.remote(rtcEngine: engine!, canvas: VideoCanvas(uid: remoteUid), connection: const RtcConnection(channelId: channel)))
+            : showLocal
+                ? AgoraVideoView(controller: VideoViewController(rtcEngine: engine!, canvas: const VideoCanvas(uid: 0)))
+                : Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(widget.isHost ? status : 'Waiting for host...\n$status', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18))))),
         SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-          if (joined)
-            Row(children: [
-              CircleAvatar(radius: 18, backgroundColor: Colors.pink, child: Text(widget.name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-              const SizedBox(width: 6),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                Text('ID: ${widget.id}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
-              ]),
-              const Spacer(),
-              IconButton(onPressed: endLive, icon: const Icon(Icons.close, color: Colors.white)),
-            ])
-          else
-            Row(children: [
-              const Text('Crush', style: TextStyle(color: Colors.pink, fontSize: 28, fontWeight: FontWeight.bold)),
-              const SizedBox(width: 10),
-              Expanded(child: Text(status, style: const TextStyle(color: Colors.white))),
-            ]),
+          Row(children: [
+            CircleAvatar(radius: 18, backgroundColor: Colors.pink, child: Text(widget.name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+            const SizedBox(width: 6),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(widget.isHost ? widget.name : 'Live', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+              Text(status, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            ])),
+            if (joined) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: Text('👁 $viewers', style: const TextStyle(color: Colors.white))),
+            if (joined) IconButton(onPressed: endLive, icon: const Icon(Icons.close, color: Colors.white)),
+          ]),
           const Spacer(),
           if (joined) ...[
             Align(alignment: Alignment.centerLeft, child: SizedBox(height: 160, width: 280, child: ListView(reverse: true, children: comments.reversed.map((c) => Container(margin: const EdgeInsets.symmetric(vertical: 2), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(16)), child: Text(c, style: const TextStyle(color: Colors.white, fontSize: 14)))).toList()))),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: TextField(controller: commentCtrl, style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: 'Say something...', hintStyle: const TextStyle(color: Colors.white70), filled: true, fillColor: Colors.black45, border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none)), onSubmitted: (_) => sendComment())),
-              IconButton(onPressed: () async { muted = !muted; await engine.muteLocalAudioStream(muted); setState(() {}); }, icon: Icon(muted ? Icons.mic_off : Icons.mic, color: Colors.white)),
-              IconButton(onPressed: () => engine.switchCamera(), icon: const Icon(Icons.flip_camera_ios, color: Colors.white)),
+              if (widget.isHost) IconButton(onPressed: () async { muted = !muted; await engine?.muteLocalAudioStream(muted); setState(() {}); }, icon: Icon(muted ? Icons.mic_off : Icons.mic, color: Colors.white)),
+              if (widget.isHost) IconButton(onPressed: () => engine?.switchCamera(), icon: const Icon(Icons.flip_camera_ios, color: Colors.white)),
             ]),
-          ] else
-            SizedBox(width: double.infinity, height: 54, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))), onPressed: ready ? startLive : null, child: const Text('Start Live', style: TextStyle(color: Colors.white, fontSize: 18)))),
+          ] else if (widget.isHost)
+            SizedBox(width: double.infinity, height: 54, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))), onPressed: ready ? joinLive : null, child: const Text('Start Live', style: TextStyle(color: Colors.white, fontSize: 18)))),
         ]))),
       ]),
     );
