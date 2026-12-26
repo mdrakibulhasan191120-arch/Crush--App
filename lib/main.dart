@@ -7,8 +7,10 @@ import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 const appId = '9b2acd24ee6742eabda08ad82d4251a1';
-const token = '007eJxTYNggvzVToesyr8c2LYkPN+QlSl395Q0bDgdyCQddUeRKmaXAYJlklJicYmSSmmpmbmKUmpiUkmhgkZhiYZRiYmRqmGgY36KX3RDIyPDUTpmBiYERDEF8TgbnotLiDJ/MslQGqARImIXB0MDAEAC0ox8z';
-const channel = 'CrushLive';
+const hostToken = '007eJxTYHDl+bfbc0nzscOlWou61xRvebP89pIP6pkbjpXcZHtiPvGoAoNlklFicoqRSWqqmbmJUWpiUkqigUViioVRiomRqWGi4aJi/eyGQEaGzTuOMjIxMIIhiM/DkJKam6+bnJGYl5eaw8DABJdhYTA0MDAEAOu3J8k=';
+const audienceToken = '007eJxTYGjpbKi8HfOSKVnc1Pf8o1bXc0FCG253/12n9Nl3KvNBz4kKDJZJRonJKUYmqalm5iZGqYlJKYkGFokpFkYpJkamhomG14r1sxsCGRmiLW4wMjEwgiGIz8OQkpqbr5uckZiXl5rDwMAEl2FhMDQwMAQA5JIk8Q==';
+const token = hostToken;
+const channel = 'demo-channel';
 const dbUrl = 'https://crushlive-b02d7-default-rtdb.firebaseio.com';
 
 Future<void> dbPutLive(String id, String name) async {
